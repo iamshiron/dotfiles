@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+STATE="$HOME/.local/state/sunshine-virtual"
+PIDFILE="$STATE/krfb.pid"
+INHIBIT_PIDFILE="$STATE/inhibit.pid"
+LOGFILE="$STATE/krfb.log"
+
+PHYSICAL="eDP-1"
+VIRTUAL="Virtual-sunshine"
+
+WIDTH="${SUNSHINE_CLIENT_WIDTH:-2560}"
+HEIGHT="${SUNSHINE_CLIENT_HEIGHT:-1600}"
+
+mkdir -p "$STATE"
+
+# Clean up anything left from a broken previous session.
+kscreen-doctor "output.${PHYSICAL}.enable" >/dev/null 2>&1 || true
+
+if [[ -f "$PIDFILE" ]]; then
+    kill "$(cat "$PIDFILE")" >/dev/null 2>&1 || true
+    rm -f "$PIDFILE"
+fi
+
+# Create virtual monitor at exactly the resolution Moonlight requested.
+nohup krfb-virtualmonitor \
+    --resolution "${WIDTH}x${HEIGHT}" \
+    --name sunshine \
+    --password "$(openssl rand -hex 16)" \
+    --desktopfile NONE \
+    --scale 1 \
+    --port 4290 \
+    >"$LOGFILE" 2>&1 &
+
+echo $! > "$PIDFILE"
+
+# Wait until KWin actually exposes it.
+for _ in {1..50}; do
+    if kscreen-doctor -o | grep -q "$VIRTUAL"; then
+        break
+    fi
+    sleep 0.1
+done
+
+if ! kscreen-doctor -o | grep -q "$VIRTUAL"; then
+    echo "Virtual monitor failed to appear" >&2
+    exit 1
+fi
+
+# Do not inherit the laptop OLED's HiDPI scaling.
+kscreen-doctor "output.${VIRTUAL}.scale.1"
+
+# Prevent suspend while streaming.
+systemd-inhibit \
+    --what=idle:sleep \
+    --who=Sunshine \
+    --why="Moonlight session" \
+    --mode=block \
+    sleep infinity &
+
+echo $! > "$INHIBIT_PIDFILE"
+
+# IMPORTANT: only turn off the OLED after the virtual display exists.
+kscreen-doctor "output.${PHYSICAL}.disable"

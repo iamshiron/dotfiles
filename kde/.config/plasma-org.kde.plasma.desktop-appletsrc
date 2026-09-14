@@ -129,8 +129,8 @@ immutability=1
 plugin=org.kde.plasma.mediacontroller
 
 [Containments][56][Applets][60][General]
-extraItems=org.kde.plasma.vault,org.kde.plasma.keyboardindicator,org.kde.kscreen,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.manage-inputmethod,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardlayout,org.kde.plasma.devicenotifier,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.mediacontroller,org.kde.kdeconnect,org.kde.plasma.kclock_1x2
-knownItems=org.kde.plasma.vault,org.kde.plasma.keyboardindicator,org.kde.kscreen,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.manage-inputmethod,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardlayout,org.kde.plasma.devicenotifier,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.mediacontroller,org.kde.kdeconnect,org.kde.plasma.kclock_1x2
+extraItems=org.kde.plasma.vault,org.kde.plasma.keyboardindicator,org.kde.kscreen,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.manage-inputmethod,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardlayout,org.kde.plasma.devicenotifier,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.mediacontroller
+knownItems=org.kde.plasma.vault,org.kde.plasma.keyboardindicator,org.kde.kscreen,org.kde.plasma.cameraindicator,org.kde.plasma.notifications,org.kde.plasma.manage-inputmethod,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.networkmanagement,org.kde.plasma.battery,org.kde.plasma.keyboardlayout,org.kde.plasma.devicenotifier,org.kde.plasma.weather,org.kde.plasma.printmanager,org.kde.plasma.bluetooth,org.kde.plasma.volume,org.kde.plasma.mediacontroller
 
 [Containments][56][Applets][74]
 immutability=1
@@ -188,61 +188,13 @@ global=Meta+Ctrl+Shift+C
 [Containments][56][General]
 AppletOrder=57;58;79;60;84;74;75
 
-[Containments][81]
-ItemGeometries-2560x1440=
+[Containments][85]
+ItemGeometries-1600x1000=
 ItemGeometriesHorizontal=
-activityId=06f01e46-8fe3-4326-ad9f-a03a0ea73416
+activityId=e558c022-c881-463d-84f4-914052d96be5
 formfactor=0
 immutability=1
 lastScreen=0
-location=0
-plugin=org.kde.desktopcontainment
-wallpaperplugin=com.github.catsout.wallpaperEngineKde
-
-[Containments][81][ConfigDialog]
-DialogHeight=985
-DialogWidth=1700
-
-[Containments][81][Wallpaper][com.github.catsout.wallpaperEngineKde][General]
-Fps=30
-PauseMode=2
-SortMode=1
-SteamLibraryPath[$e]=file:///mnt/steam/SteamLibrary
-WallpaperSource[$e]=file:///mnt/steam/SteamLibrary/steamapps/workshop/content/431960/3608932855/202511201335_apo8_prob4_chf3.mp4+video
-WallpaperWorkShopId=3608932855
-
-[Containments][81][Wallpaper][org.kde.image][General]
-Image=file:///usr/share/wallpapers/Flow/
-SlidePaths=/usr/share/wallpapers/
-
-[Containments][82]
-ItemGeometries-2560x1440=
-ItemGeometriesHorizontal=
-activityId=06f01e46-8fe3-4326-ad9f-a03a0ea73416
-formfactor=0
-immutability=1
-lastScreen=1
-location=0
-plugin=org.kde.desktopcontainment
-wallpaperplugin=com.github.catsout.wallpaperEngineKde
-
-[Containments][82][ConfigDialog]
-DialogHeight=1061
-DialogWidth=1764
-
-[Containments][82][Wallpaper][com.github.catsout.wallpaperEngineKde][General]
-SteamLibraryPath[$e]=file:///mnt/steam/SteamLibrary
-WallpaperSource[$e]=file:///mnt/steam/SteamLibrary/steamapps/workshop/content/431960/3609052592/Wuthering Waves 2025.11.20 - 17.26.28.50.mp4+video
-WallpaperWorkShopId=3609052592
-
-[Containments][82][Wallpaper][org.kde.image][General]
-Image=/home/shiron/Desktop/chisa-wuwa-wuthering-waves-art-4k-wallpaper-uhdpaper.com-32@3@d.jpg
-
-[Containments][83]
-activityId=06f01e46-8fe3-4326-ad9f-a03a0ea73416
-formfactor=0
-immutability=1
-lastScreen=2
 location=0
 plugin=org.kde.plasma.folder
 wallpaperplugin=org.kde.image
@@ -253,4 +205,4 @@ history=#000000
 
 [ScreenMapping]
 itemsOnDisabledScreens=1,06f01e46-8fe3-4326-ad9f-a03a0ea73416,6,desktop:/steam.desktop,desktop:/chisa-wuwa-wuthering-waves-art-4k-wallpaper-uhdpaper.com-32@3@d.jpg,desktop:/Screenshot_20260405_133812.png,desktop:/Screenshot_20260405_141254.png,desktop:/arch-vr.json,desktop:/Screenshot_20260405_133640.png,0,06f01e46-8fe3-4326-ad9f-a03a0ea73416,2,desktop:/Screenshot_20260405_065632.png,desktop:/Screenshot_20260404_235235.png
-screenMapping=
+screenMapping=desktop:/Screenshot_20260608_104418.png,0,e558c022-c881-463d-84f4-914052d96be5,desktop:/ActivityTracker_2026.csv,0,e558c022-c881-463d-84f4-914052d96be5,desktop:/ActivityTracker_2026-06-19.csv,0,e558c022-c881-463d-84f4-914052d96be5,desktop:/steam.desktop,0,e558c022-c881-463d-84f4-914052d96be5

@@ -70,6 +70,15 @@ KDE Plasma desktop configuration.
 - **plasma-org.kde.plasma.desktop-appletsrc**: Bottom panel with Kickoff launcher, pager, icon tasks, system tray (KDE Connect, vault, keyboard, screen, camera, notifications, clipboard, network, keyboard layout, device notifier, weather, printing, volume, brightness, battery, Bluetooth, media controller, clock), color picker, digital clock (24h, ISO date, week numbers), show-desktop button. Wallpaper Engine plugin on both monitors
 - **plasma-localerc**: `en_US.UTF-8` with `de_DE` measurement and paper formats
 
+### sunshine
+
+Sunshine virtual-display streaming configuration for KDE Wayland.
+
+- **sunshine.conf**: Captures `Virtual-sunshine` with KWin and runs non-elevated lifecycle hooks for every stream
+- **display-recovery.conf**: Restores the physical display before Sunshine starts and after it stops
+- **bin/sunshine-virtual-start**: Creates a scale-1 virtual monitor at Moonlight's requested resolution, then disables `eDP-1`
+- **bin/sunshine-virtual-stop**: Enables `eDP-1` before removing the virtual monitor and sleep inhibitor
+
 ### podman
 
 Container engine configuration.
@@ -138,6 +147,7 @@ CLI coding agent configuration.
 ├── podman/           # Container engine config
 ├── server/           # Service compose files and systemd units
 ├── starship/         # Shell prompt
+├── sunshine/         # Sunshine virtual-display and recovery configuration
 ├── pkglist-repo.txt  # Official Arch packages
 ├── pkglist-aur.txt   # AUR packages
 ├── pkglist-nvidia.txt
@@ -151,7 +161,7 @@ Clone and symlink configurations with Stow:
 ```bash
 git clone <repo-url> ~/.dotfiles
 cd ~/.dotfiles
-stow alacritty ghostty easy-effects fastfetch fish kde opencode podman server starship
+stow alacritty bin ghostty easy-effects fastfetch fish kde opencode podman server starship sunshine
 ```
 
 Install all tracked packages:

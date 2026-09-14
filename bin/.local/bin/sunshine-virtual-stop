@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+
+STATE="$HOME/.local/state/sunshine-virtual"
+PIDFILE="$STATE/krfb.pid"
+INHIBIT_PIDFILE="$STATE/inhibit.pid"
+
+PHYSICAL="eDP-1"
+
+# FIRST restore the real screen.
+kscreen-doctor "output.${PHYSICAL}.enable" >/dev/null 2>&1 || true
+
+sleep 0.3
+
+# THEN remove the virtual monitor.
+if [[ -f "$PIDFILE" ]]; then
+    kill "$(cat "$PIDFILE")" >/dev/null 2>&1 || true
+    rm -f "$PIDFILE"
+fi
+
+if [[ -f "$INHIBIT_PIDFILE" ]]; then
+    kill "$(cat "$INHIBIT_PIDFILE")" >/dev/null 2>&1 || true
+    rm -f "$INHIBIT_PIDFILE"
+fi
