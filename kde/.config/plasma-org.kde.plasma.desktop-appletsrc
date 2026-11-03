@@ -37,11 +37,11 @@ plugin=org.kde.plasma.pager
 activityId=
 formfactor=0
 immutability=1
-lastScreen=-1
+lastScreen=0
 location=0
 plugin=org.kde.plasma.systemtray
 popupHeight=432
-popupWidth=432
+popupWidth=633
 wallpaperplugin=org.kde.image
 
 [Containments][56][Applets][60][Applets][61]
@@ -95,6 +95,15 @@ plugin=org.kde.plasma.devicenotifier
 immutability=1
 plugin=org.kde.plasma.weather
 
+[Containments][56][Applets][60][Applets][72][Configuration][ConfigDialog]
+DialogHeight=630
+DialogWidth=810
+
+[Containments][56][Applets][60][Applets][72][Configuration][WeatherStation]
+placeDisplayName=Karlsruhe, Germany, DE
+placeInfo=Karlsruhe, Germany, DE|2892794
+provider=bbcukmet
+
 [Containments][56][Applets][60][Applets][73]
 immutability=1
 plugin=org.kde.plasma.printmanager
@@ -105,12 +114,20 @@ showVirtualDevices=true
 
 [Containments][56][Applets][60][Applets][74]
 immutability=1
-plugin=org.kde.plasma.volume
+plugin=org.kde.plasma.dwellclicker
 
 [Containments][56][Applets][60][Applets][74][Configuration][General]
 currentTab=streams
 migrated=true
 showVirtualDevices=true
+
+[Containments][56][Applets][60][Applets][75]
+immutability=1
+plugin=org.kde.plasma.volume
+
+[Containments][56][Applets][60][Applets][75][Configuration][General]
+currentTab=streams
+migrated=true
 
 [Containments][56][Applets][60][Applets][76]
 immutability=1
@@ -180,7 +197,7 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][56][Applets][84][Configuration][General]
-history=#f7ced7,#1b1221,#150a1b,#a78bfa
+history=#262626,#b781bc,#f7ced7,#1b1221,#150a1b,#a78bfa
 
 [Containments][56][Applets][84][Shortcuts]
 global=Meta+Ctrl+Shift+C

@@ -17,6 +17,8 @@ services:
     ports:
       - "3000:3000"
       - "3001:22"
+    extra_hosts:
+      - "forgejo-laptop:192.168.1.37"
 
   runner:
     image: data.forgejo.org/forgejo/runner:13
@@ -27,6 +29,8 @@ services:
     user: "0:0"
     networks:
       - forgejo
+    ports:
+      - "4001:4001"
     environment:
       - DOCKER_HOST=unix:///var/run/docker.sock
     volumes:
