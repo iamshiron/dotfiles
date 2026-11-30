@@ -1,5 +1,5 @@
 # Coding Conventions
-Always abide to these coding conventions.
+Follow these conventions unless the user explicitly instructs otherwise.
 
 ## C# / .NET
 
@@ -30,50 +30,25 @@ Always abide to these coding conventions.
 
 ### Constraints
 
-**Avoid boxing at all cost in hot paths.** Before allowing boxing, analyze where it occurs and how frequently:
-
-- **Startup / one-time:** Fine — boxing is acceptable.
-- **Loop / hot-path / general runtime:** Avoid it. Use generics, `Span<T>`, `stackalloc`, or other zero-alloc alternatives.
-
-**Prefer immutability and local state.** Avoid global mutable state with side effects. Prefer immutable objects, local scoped state, and pure functions. If shared state is necessary, make it explicit and encapsulated.
-
-**Prefer arrays over `List<T>`** when the data is generated once and doesn't change. Only use `List<T>` when elements need to be added or removed after creation.
-
-**LINQ > `foreach` > `for`.** Prefer LINQ for queries and transformations — it's more readable and expressive. If a manual loop is clearer, prefer `foreach` over `for`. The only exception: hot paths — use `for (var i = 0; ...)` to avoid enumerator allocations.
-
-**Prefer enums over strings** for fixed sets of values. Avoid magic numbers and magic strings — extract them into named constants or enum members.
-
-**Workarounds and Code Engineering**: WHENEVER you need a paragraph-long comment to justify a workaround, a specific hack, or an oddly conventioned function to justify WHY your code is OK, the code is wrong. ALWAYS fix these.
+- Avoid boxing in runtime and hot paths; one-time startup boxing is acceptable. Analyze frequency and prefer generics, `Span<T>`, `stackalloc` and zero-allocation alternatives.
+- Prefer immutability, local state and pure functions. Encapsulate necessary shared mutable state.
+- Prefer arrays for fixed-size data; use `List<T>` only when elements must be added or removed.
+- Prefer LINQ > `foreach` > `for`. In hot paths, prefer indexed `for (var i = 0; ...)` to avoid enumerator allocations.
+- Use enums for fixed value sets and named constants instead of magic numbers/strings.
+- Fix workarounds and awkward designs rather than justifying them with paragraph-long comments. A hack is not a solution.
 
 ### Language Features (.NET 10 / C# 12+)
 
-**File-scoped namespaces** — always, never block-scoped.
-
-**Primary constructors** — use by default to capture parameters into fields/properties. Quick field initialization is fine, but keep all constructor logic minimal — only what's needed to set up fields.
-
-```csharp
-// Do
-public class Throttler(long intervalMS) { ... }
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options) { ... }
-public class Renderer(string format) {
-    private readonly string _normalized = format.ToUpperInvariant(); // fine
-}
-
-// Don't — avoid heavy logic in constructors
-public class Scheduler {
-    public Scheduler() {
-        _thread = new Thread(Run);
-        _thread.Start();
-        InitializeSubsystems();
-        LoadConfiguration();
-    }
-}
-```
-
-**Guard clauses** over nested conditionals. Return early to keep the happy path flat:
+- Always use file-scoped namespaces and primary constructors by default. Constructors only initialize fields/properties; no heavy initialization, threads or subsystem setup.
+- Prefer guard clauses and early returns; use pattern matching and switch expressions extensively.
+- Use `with` for record copies, `required` for mandatory properties, collection expressions, `in` for readonly struct references and `out` for contextual returns.
+- Use `InternalsVisibleTo` for test access.
 
 ```csharp
-// Do
+public sealed class Renderer(string format) {
+    private readonly string _normalized = format.ToUpperInvariant();
+}
+
 public void Process(Order? order) {
     if (order is null) throw new ArgumentNullException(nameof(order));
     if (order.Items.Count == 0) return;
@@ -84,22 +59,6 @@ public void Process(Order? order) {
     Ship(order);
 }
 
-// Don't
-public void Process(Order? order) {
-    if (order is not null) {
-        if (order.Items.Count > 0) {
-            if (order.IsPaid) {
-                Ship(order);
-            } else {
-                NotifyUnpaid(order);
-            }
-        }
-    }
-}
-```
-
-**Pattern matching** — use switch expressions extensively:
-```csharp
 return status switch {
     true when success => State.Done,
     true => State.Failed,
@@ -107,86 +66,25 @@ return status switch {
 };
 ```
 
-**`with` expressions** for record copies:
-```csharp
-var updated = payload with { Header = payload.Header with { Id = newId } };
-```
-
-**`required` keyword** for mandatory entity properties:
-```csharp
-public required string DiscordId { get; set; }
-```
-
-**Collection expressions** for initialization:
-```csharp
-public ICollection<Item> Items { get; set; } = [];
-```
-
-**`in` modifier** to pass structs by readonly reference:
-```csharp
-public void Log<T>(in LogPayload<T> payload) where T : notnull { ... }
-```
-
-**`out` parameters** for contextual returns:
-```csharp
-public void Info(string message, out ContextualLogger logger) { ... }
-```
-
-**Sealed classes** — concrete types not designed for inheritance:
-```csharp
-public sealed class RingBuffer : IRingBuffer { ... }
-```
-
-**`InternalsVisibleTo`** — expose internals to test projects:
-```csharp
-[assembly: InternalsVisibleTo("MyLib.Tests")]
-```
-
----
-
 ## Project Structure
 
-### Solution
+Always use `.slnx`, never `.sln`.
 
-- Always use `.slnx` format (XML-based), never `.sln`.
+### Layout and Namespaces
 
-### Layout Patterns
-
-**Library project:**
-```
-src/<Module>/          # Source
-tests/<Module>/        # Tests
-samples/<Module>/      # Samples (optional)
-benchmarks/<Module>/   # Benchmarks (optional)
-```
-
-**Backend API project:**
-```
+```text
+src/<Module>/                 # Production source
+test/<Module>/                # Tests (never tests/)
+samples/<Module>/             # Stand-alone samples (optional)
+benchmarks/<Module>/          # Benchmarks (optional)
+src/<Module>.Ext.<Feature>/   # Extension libraries
 backend/src/<Domain>.API/     # Web API host
 backend/src/<Domain>.DB/      # Database layer
-backend/src/<Domain>.CLI/      # Optional CLI
-backend/tests/<Domain>.Tests/ # Tests
+backend/src/<Domain>.CLI/     # Optional CLI
+backend/test/<Domain>.Tests/  # Backend tests
 ```
 
-**Extension library:**
-```
-src/<Module>.Ext.<Feature>/   # e.g., Pipeline.Ext.DI
-```
-
-### Namespaces
-
-Pattern: `<Root>.<Domain>.<Layer>[.<SubFolder>]` — mirrors folder hierarchy exactly.
-
-| Folder | Namespace |
-|---|---|
-| `<Domain>.API/` | `<Root>.<Domain>.API` |
-| `<Domain>.API/Endpoints/` | `<Root>.<Domain>.API.Endpoints` |
-| `<Domain>.API/Services/` | `<Root>.<Domain>.API.Services` |
-| `<Domain>.API/Services/Impl/` | `<Root>.<Domain>.API.Services.Impl` |
-| `<Domain>.DB/Schema/` | `<Root>.<Domain>.DB.Schema` |
-| `<Module>.Ext.<Feature>/` | `<Root>.<Module>.Ext.<Feature>` |
-
-Subfolder names are `PascalCase`.
+Namespaces mirror the folder hierarchy: `<Root>.<Domain>.<Layer>[.<SubFolder>]` (e.g. `<Root>.<Domain>.API.Services.Impl`, `<Root>.<Domain>.DB.Schema`, `<Root>.<Module>.Ext.<Feature>`). C# subfolders use `PascalCase`.
 
 ### File Naming
 
@@ -203,20 +101,52 @@ Subfolder names are `PascalCase`.
 | Test file | `<ClassName>Tests.cs` | `RingBufferTests.cs` | `RingBufferTest.cs` |
 | CLI command | `<Name>Command.cs` | `RecordCommand.cs` | `Record.cs` |
 
+### Directory.Build.props
+
+Use nested `Directory.Build.props` files at the root and in `src/`, `test/`, `samples/` and `benchmarks/` as applicable.
+
+- Each nested file explicitly imports its parent first (`<Import Project="../Directory.Build.props" />` for a direct parent); MSBuild does not merge ancestor props automatically.
+- Define settings at the highest applicable scope; keep category defaults in their own directory. Never duplicate inherited settings.
+- Shared defaults: `TargetFramework=net10.0`, `ImplicitUsings=enable`, `Nullable=enable`. Enable `TreatWarningsAsErrors` for production and test projects; other scopes follow their own defaults.
+- Set `AssemblyPrefix` at the root (e.g. `Shiron`); derive assembly names and namespaces in shared props:
+
+```xml
+<AssemblyName>$(AssemblyPrefix).$(MSBuildProjectName)</AssemblyName>
+<RootNamespace>$(AssemblyName)</RootNamespace>
+```
+
+Test defaults and shared dependencies in `test/Directory.Build.props`:
+
+```xml
+<Project>
+  <Import Project="../Directory.Build.props" />
+  <PropertyGroup>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>
+```
+
 ### .csproj Conventions
 
-**All projects:** `net10.0` with `Nullable` + `ImplicitUsings` enabled (in `Directory.Build.props`).
+- Use `Microsoft.NET.Sdk` for libraries, tests, samples, benchmarks and CLIs; `Microsoft.NET.Sdk.Web` for web hosts. API libraries may use `Microsoft.NET.Sdk` with a `Microsoft.AspNetCore.App` framework reference.
+- Executable samples, benchmarks and CLIs use `OutputType=Exe` unless inherited.
+- Include only project-specific properties, references, resources and build items. Override inherited settings only when necessary. Use relative project references and central package versions (see Package Management).
 
-**Library:** `Microsoft.NET.Sdk`
-**Web API:** `Microsoft.NET.Sdk.Web` + `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>`
-**Test:** `IsPackable=false`, `IsTestProject=true`, `TreatWarningsAsErrors=true`
-**Sample/Benchmark/CLI:** `<OutputType>Exe</OutputType>`
-
-Package references never include `Version` — managed centrally in `Directory.Packages.props`.
-
-Project references use relative paths.
-
----
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Elara.Core/Elara.Core.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+  </ItemGroup>
+</Project>
+```
 
 ## Backend / Web API
 
@@ -225,84 +155,48 @@ Project references use relative paths.
 No controllers. Endpoints are `public static` classes with extension methods.
 
 ```csharp
-// Do
 namespace My.API.Endpoints;
 
 public static class AuthEndpoints {
     public static void MapAuthEndpoints(this IEndpointRouteBuilder app) {
         var group = app.MapGroup("/api/auth").WithTags("Authentication");
-
         group.MapGet("/discord", (IAuthService authService) => {
             // handler
         });
     }
 }
-
-// Don't — no controllers
-[ApiController]
-[Route("api/auth")]
-public class AuthController : ControllerBase { ... }
 ```
 
 ### Program.cs Order
 
-1. Environment loading
-2. `WebApplication.CreateBuilder(args)`
-3. `AddDbContext`
-4. `Configure<TOptions>`
-5. Service registration (`AddScoped<IService, Service>()`)
-6. Auth setup
-7. `AddOpenApi`
-8. JSON options
-9. CORS
-10. `builder.Build()`
-11. OpenAPI UI (dev only)
-12. Middleware (`UseCors`, `UseAuthentication`, `UseAuthorization`)
-13. Endpoint mapping
-14. DB migration on startup
-15. `app.Run()`
+1. Environment loading → `WebApplication.CreateBuilder(args)`
+2. `AddDbContext` → `Configure<TOptions>` → service registration → auth setup
+3. `AddOpenApi` → JSON options → CORS → `builder.Build()`
+4. OpenAPI UI (dev only) → `UseCors` → `UseAuthentication` → `UseAuthorization`
+5. Endpoint mapping → DB migration on startup → `app.Run()`
 
 ### Data Layer (EF Core)
 
-- **Database:** PostgreSQL via Npgsql
-- **ORM:** EF Core 10.0, code-first, migrations
-- **IDs:** `Guid.CreateVersion7()`
-- **Fluent API:** inline in `OnModelCreating` — no separate `IEntityTypeConfiguration<T>`
+- PostgreSQL via Npgsql; EF Core 10.0, code-first, migrations.
+- `Guid.CreateVersion7()` for IDs; Fluent API inline in `OnModelCreating`, never separate `IEntityTypeConfiguration<T>`.
+- Primary constructor DbContext; mandatory entity properties use `required`, collections use `[]`.
 
 ```csharp
-// Do — base entity
 public abstract class BaseEntity {
     public Guid Id { get; set; } = Guid.CreateVersion7();
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }
-
-// Do — primary constructor DbContext
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options) { ... }
-
-// Do — required properties, collection expressions
-public required string Name { get; set; }
-public ICollection<Item> Items { get; set; } = [];
 ```
 
-### Service Pattern
+### Services and DTOs
 
-- Interfaces in `Services/`, implementations in `Services/Impl/`
-- Register via DI: `builder.Services.AddScoped<IService, Service>()`
-- Hosted services: `AddHostedService<T>()`
-
-### DTOs
-
-`sealed record` types, grouped by domain in one file:
+- Interfaces in `Services/`, implementations in `Services/Impl/`. Register via `AddScoped<IService, Service>()`; hosted services via `AddHostedService<T>()`.
+- DTOs are positional `sealed record` types grouped by domain in `<Domain>DTOs.cs`.
 
 ```csharp
-// Do
 public sealed record AuthResponse(string AccessToken, string RefreshToken, int ExpiresIn, UserDto User);
 public sealed record UserDto(Guid Id, string Username, string? AvatarUrl);
-
-// Don't
-public class AuthResponse { ... }
-public record AuthResponse(...) { ... }  // not sealed
 ```
 
 ### Plugin System
@@ -316,15 +210,7 @@ public abstract class Plugin(string group, string name, string version) {
 
 ### API Docs
 
-OpenAPI + Scalar UI (dev only):
-```csharp
-app.MapScalarApiReference(options => {
-    options.Title = "My API";
-    options.Theme = ScalarTheme.Purple;
-});
-```
-
----
+OpenAPI + Scalar UI (dev only), with API title and `ScalarTheme.Purple`.
 
 ## Frontend (TypeScript / React)
 
@@ -367,63 +253,32 @@ React 19, Vite, TypeScript 5.7+, TanStack Router + Query, Orval + native fetch, 
 
 App folders: `kebab-case`. Source subfolders: `lowercase`.
 
----
-
 ## Testing
 
-### Framework
+### Testing Order (All Projects)
 
-xUnit + `[Fact]`. xUnit Assertions for backend. `coverlet` for coverage. Testcontainers for integration.
+1. Unit tests. If not feasible, improve the architecture and write unit tests.
+2. Integration tests for real boundaries and behavior not proven in isolation.
+3. End-to-end tests, primarily for UI behavior.
 
-### Structure
+Keep services and granular components independently unit-testable. Prefer fast, focused unit tests. Do not require browser infrastructure to prove service correctness, add redundant integration tests for simple stitching, or test framework guarantees and trivial wrappers. Test application-specific logic first.
 
-```
-tests/<Module>/
-├── <Module>.Tests.csproj
-├── <Class>Tests.cs
-└── Data/              # Test data (optional)
-```
+### Framework and Structure
 
-### Naming
+- xUnit v3 + `[Fact]`; regular xUnit assertions only, never FluentAssertions. Use `coverlet` for coverage and Testcontainers for integration.
+- One test class per source class in `test/<Module>/`; use `<Module>.Tests.csproj` and `<Class>Tests.cs`. Keep mocks/fixtures in private nested classes.
+- Test data in `Data/`, copied to output:
 
-| Element | Convention | Do | Don't |
-|---|---|---|---|
-| Test class | `<ClassName>Tests` | `RingBufferTests` | `RingBufferTest`, `Tests` |
-| Test method | `Method_Scenario_Expected` | `ParseCollection_Valid_ReturnsItems` | `TestParse` |
-
-One test class per source class.
-
-### Helpers
-
-Private nested classes for mocks/fixtures inside the test class:
-```csharp
-public class RingBufferTests {
-    private class TestValidator<T> : IValidator<T> { ... }
-}
-```
-
-### Assertions
-
-Always use regular xUnit asserts — never FluentAssertions — in both backend and library tests.
-
-```csharp
-Assert.Equal(expected, actual);
-Assert.Equal(3, result.Count);
-Assert.Equal("expected", result[0].Name);
-Assert.True(condition, "message");
-Assert.Throws<ArgumentException>(action);
-```
-
-### Test data
-
-Place in `Data/` subfolder, mark as copy-to-output:
 ```xml
 <None Update="Data\**\*">
     <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 </None>
 ```
 
----
+| Element | Convention | Do | Don't |
+|---|---|---|---|
+| Test class | `<ClassName>Tests` | `RingBufferTests` | `RingBufferTest`, `Tests` |
+| Test method | `Method_Scenario_Expected` | `ParseCollection_Valid_ReturnsItems` | `TestParse` |
 
 ## Performance (.NET Library)
 
@@ -439,8 +294,6 @@ Place in `Data/` subfolder, mark as copy-to-output:
 | `AsyncLocal<T>` | Flow-aware context | Across async boundaries |
 | `ValueTask<bool>` | Sync+async hybrid | Avoid `Task` allocation on sync completions |
 
----
-
 ## Benchmarks
 
 - **BenchmarkDotNet**, console apps
@@ -448,60 +301,17 @@ Place in `Data/` subfolder, mark as copy-to-output:
 - `benchmarks/All/` aggregates all by referencing them
 - Results in `BENCHMARKS.md`
 
----
-
 ## Documentation
 
-- XML doc comments (`///`) on **all public APIs**
-- `<inheritdoc/>` on interface implementations
-- Single-line summaries OK: `/// <summary>Short description.</summary>`
-- DocFX for API docs
-- OpenAPI + Scalar for REST API docs
-- `README.md` for project overview, `BENCHMARKS.md` for perf results
-
-```csharp
-// Do
-/// <summary>
-/// Provides throttling with a configurable interval.
-/// </summary>
-/// <param name="intervalMS">Minimum interval in milliseconds.</param>
-/// <returns>True if the action is allowed.</returns>
-public bool TryExecute(int intervalMS) { ... }
-
-/// <inheritdoc/>
-public int Count => _count;
-
-// Don't — no docs on public APIs
-public bool TryExecute(int intervalMS) { ... }
-```
-
----
+- XML doc comments (`///`) on all public APIs; use `<inheritdoc/>` on interface implementations. Single-line summaries are fine: `/// <summary>Short description.</summary>`. Document parameters and return values where applicable.
+- DocFX for API docs (`docs/docfx.json`); `README.md` for project overview. REST API docs and benchmark results follow their respective sections.
 
 ## Package Management
 
-### Adding Packages
-
-Always run the package manager to pull in packages — never hardcode versions manually. This ensures the latest version is resolved.
-
-```bash
-# .NET
-dotnet add package <PackageName>
-
-# Frontend
-pnpm add <package-name>
-```
-
-**NEVER** delete or modify lock files (`pnpm-lock.yaml`, `packages.lock.json`) without asking the user first.
-
-### NuGet
-
-**Central Package Management** in `Directory.Packages.props` — versions declared there via `<PackageVersion>`; `.csproj` uses bare `<PackageReference Include="..."/>` (CPM errors on inline `Version`). Never use `packages.config`.
-
-### pnpm (Frontend)
-
-Workspace in `pnpm-workspace.yaml`. Internal packages via `"workspace:*"`.
-
----
+- Resolve current versions via `dotnet add package <PackageName>` or `pnpm add <package-name>`; never hardcode versions manually.
+- NuGet CPM: `<PackageVersion>` in `Directory.Packages.props`, bare `<PackageReference Include="..."/>` in `.csproj`; never inline `Version` or use `packages.config`.
+- pnpm workspace in `pnpm-workspace.yaml`; use the frontend package scope conventions.
+- NEVER delete or modify lock files (`pnpm-lock.yaml`, `packages.lock.json`) without asking the user first.
 
 ## Infrastructure
 
@@ -523,73 +333,33 @@ POSTGRES_DB
 
 `.env` (gitignored) + `.env.example` as template. Loaded via `DotNetEnv`.
 
----
+## Git, Build & CI
 
-## Git
+| Branch | Purpose |
+|---|---|
+| `main` | Stable |
+| `dev` | Temporary changes; usually mirrors main |
+| `feat/<scope>-<detail>` | Features (e.g. `feat/pipeline-di`) |
+| `<scope>-types` | Exploration (e.g. `pipeline-types`) |
 
-### Branches
+SDK in `global.json` with `rollForward` and `allowPrerelease`. Always build and test locally in Release before pushing:
 
-| Pattern | Example | Purpose |
-|---|---|---|
-| `main` | `main` | Stable |
-| `dev` | `dev`| A temporary branch for changes that usually mirrors main |
-| `feat/<scope>-<detail>` | `feat/pipeline-di` | Features |
-| `<scope>-types` | `pipeline-types` | Exploration |
-
-### Workflow
-
-Always build and test before pushing. Run locally:
-
-```bash
-dotnet build --configuration Release
-dotnet test --configuration Release --verbosity minimal
-```
-
-### Gitignore & Attributes
-Ignore build output (`bin/`, `obj/`), IDE dirs, `BenchmarkDotNet.Artifacts/`, logs. LF everywhere via `.gitattributes` + `.editorconfig`.
-
----
-
-## Build & CI
-
-### SDK
-Defined in `global.json` with `rollForward` and `allowPrerelease`.
-
-### Commands
 ```bash
 dotnet restore
 dotnet build --configuration Release
 dotnet test --configuration Release --verbosity minimal
 ```
 
-### CI (GitHub Actions)
-- **Build+Test:** `restore` → `build Release` → `test Release`. Cross-platform on main branch.
-- **Quality gate:** `build /p:TreatWarningsAsErrors=true`. No tests.
-
-### Root Scripts
-`lint`, `format`, `build`, `dev`, `migrate`, `clean` — all via `nx run-many`.
-
----
+- GitHub Actions: build+test (`restore` → `build Release` → `test Release`), cross-platform on main; separate quality gate (`build /p:TreatWarningsAsErrors=true`, no tests).
+- Ignore `bin/`, `obj/`, IDE dirs, `BenchmarkDotNet.Artifacts/`, logs. LF via `.gitattributes` and `.editorconfig`.
+- Root scripts: `lint`, `format`, `build`, `dev`, `migrate`, `clean`, all via `nx run-many`.
 
 ## Tooling
-| Tool | Config File | Scope |
-|---|---|---|
-| .NET | `.slnx` | Solution |
-| Nx | `nx.json` | Monorepo |
-| pnpm | `pnpm-workspace.yaml` | Frontend packages |
-| NuGet CPM | `Directory.Packages.props` | Package versions |
-| Editor | `.editorconfig` | C# + general formatting |
-| Biome | `biome.json` | JS/TS lint + format |
-| TypeScript | `tsconfig.base.json` | TS config |
-| Docker | `docker/docker-compose.yml` | Local infra |
-| DocFX | `docs/docfx.json` | API docs |
-| mise | `mise.toml` | Tool versions |
 
-Nx plugins: `@nx/js/typescript`, `@nx/dotnet`, `@nx/vite`.
+- `.editorconfig` for C# and general formatting; Biome (`biome.json`) for JS/TS; `mise.toml` for tool versions; local infrastructure in `docker/docker-compose.yml`.
+- Use Nx for monorepos. Always include a root `nx.json`; prefer inferred/Crystal targets from native tool configs. Avoid per-project `project.json` unless a target cannot be inferred.
 
-**Use Nx for monorepos.** A root-level `nx.json` (workspace config) is ALWAYS required. Prefer the inferred/crystal route — let Nx plugins infer targets from each tool's native config (`vite.config.ts`, `.csproj`, `tsconfig.json`, etc.). **Avoid per-project `project.json` files** (distinct from the workspace `nx.json`); only fall back to explicit target config when a target genuinely can't be inferred.
-
-Baseline `nx.json`:
+Baseline `nx.json` (retain the cache inputs and plugin settings):
 
 ```json
 {
@@ -623,47 +393,138 @@ Baseline `nx.json`:
 }
 ```
 
+---
+
 # Commit Conventions
-ALWAYS execute the following steps in order when tasked to create a commit from scratch. When you've done work and are tasked to create a commit from your work, Step 1 can be skipped. When you're working in autonomous mode, tasked and reqeusted by the user, ALWAYS create commits regularry.
 
-### Step 1: Pre-Commit Sanity Check
-1. Check the current git status and diff to identify untracked or modified files.
-2. Scan the list for potentially sensitive or generated files that usually shouldn't be committed. Specifically look for:
-   - `node_modules/`
-   - `bin/` and `obj/`
-   - `.env` (NOTE: `.env.example` is safe and should be ignored by this warning).
-3. **PAUSE:** If any of these unwanted files are detected, STOP and ask the user: *"I found potentially unwanted files ([list them]). Do you want to proceed anyways, or should I add them to .gitignore?"* Wait for the user's explicitly approved response before moving to Step 2.
+Follow these steps in order when asked to commit. Step 1 may be skipped when committing work you just performed. Commit regularly in user-requested autonomous mode.
 
-### Step 2: Draft the Commit Message
-1. Analyze all the approved changes that have been made.
-2. DRAFT a commit message following the strict schema and rules below. Keep it in memory.
+1. **Sanity check:** inspect `git status` and diff for unwanted or sensitive files (`node_modules/`, `bin/`, `obj/`, `.env`; `.env.example` is safe). If found, stop and ask whether to proceed or add them to `.gitignore`. Wait for explicit approval.
+2. **Draft:** analyze approved changes and prepare the commit message using the schema below.
+3. **Format:** run `pnpm format` for JS/TS and `dotnet format` for C#; wait for completion.
+4. **Commit:** stage using `git add -A` unless explicitly instructed otherwise. Commit with the drafted message, verify success and output the commit log.
 
-**Schema:**
-`<type>[optional scope]: <description>`
-` `
-`[optional body]`
+Format: `<type>[optional scope]: <description>` with an optional body.
 
-**Rules & Overrides:**
-* **Type**: Use standard conventional commit types (e.g., feat, fix, chore, docs, refactor, test, build).
-* **Description (Override)**: The first word of the description (immediately following the colon and space) MUST be capitalized and in the past tense.
-* **Body Restriction**: ONLY include a body if the changes are highly complex and the single header line is strictly insufficient to explain the reasoning or scope. If the header is enough, omit the body entirely.
-* **Style**: Keep the message concise. Avoid overly verbose descriptions or unnecessary details. Always write in proper English.
+- Use conventional types (`feat`, `fix`, `chore`, `docs`, `refactor`, `test`, `build`).
+- Capitalize the first word of the description and use past tense.
+- Keep descriptions concise and in proper English. Include a body only when the header cannot adequately explain complex changes.
 
-**Examples:**
-* feat(client): Added routing
-* fix: Fixed docker builds
-* refactor(api): Extracted authentication logic
+```text
+feat(client): Added routing
+fix: Fixed docker builds
+refactor(api): Extracted authentication logic
+```
 
-### Step 3: Format the Code
-Before staging, ensure the codebase is formatted based on the project type:
-* If it is a TypeScript/JavaScript project, run: `pnpm format`
-* If it is a C# project, run: `dotnet format`
-Wait for the formatting script to finish executing.
+**NEVER push without explicit user permission.**
 
-### Step 4: Stage and Commit
-1. ALWAYS use `git add -A` to stage all files (including the newly formatted changes), unless the user explicitly instructs otherwise.
-2. Commit the changes using the exact message you drafted in Step 2.
-3. Verify that the commit was successful and output the final commit log.
+---
 
-### CRITICAL RULES
-- **NEVER PUSH the commit to the remote repository.**
+# Wiki Knowledge Base
+
+`Wiki/` is a shared, human-curated Obsidian notebook for knowledge costly to rediscover and documentation for substantial personal projects, not a task log.
+
+## Access
+
+- Always use `/home/shiron/documentation/Wiki` as the absolute Wiki root, regardless of the current project or worktree. All Wiki paths below are relative to this root.
+- Read and modify vault content only within this Wiki. Never access the underlying vault directly, traverse outside the Wiki, follow symlinks outside it or modify Obsidian configuration or vault Git metadata.
+- If the Wiki is unavailable, report it; never create a substitute in a project or worktree.
+
+## Structure and Naming
+
+```text
+Wiki/
+├── Wiki.md
+├── Software Engineering/
+│   ├── Software Engineering.md
+│   ├── Architecture/
+│   ├── Algorithms/
+│   ├── Languages/
+│   └── Frameworks/
+├── Infrastructure/
+│   ├── Infrastructure.md
+│   ├── Networking/
+│   └── Containers/
+├── Projects/
+│   ├── Projects.md
+│   └── <Project>/
+│       └── <Project>.md
+└── Gaming/
+    └── Gaming.md
+```
+
+- Extend by domain and subject; general knowledge belongs in its domain, project-specific knowledge under `Projects/`. Each populated folder has a same-named hub; `Wiki.md` is the root.
+- English sentence case for filenames and headings; preserve proper nouns and acronyms. Distinguishable filenames describe subjects, not tasks; no dates, version suffixes, numbering or statuses. The filename is the title; no duplicate H1.
+- Preserve existing domain layouts until explicitly migrating them. No unrelated moves, empty folders or placeholders.
+
+| DO | DON'T |
+|---|---|
+| `Podman DNS conflicts.md` | `Investigation 2026-11-30.md` |
+| `Tunnel clearance validation.md` | `Elara Fix Part 2.md` |
+| `PostgreSQL connection pooling.md` | `Database Notes.md` |
+
+## Frontmatter
+
+Every note uses these exact keys, order and value types (including empty lists):
+
+```yaml
+---
+type: solution
+status: unreviewed
+confidence: verified
+created: 2026-11-30
+updated: 2026-11-30
+tags: []
+aliases: []
+projects: []
+---
+```
+
+- `type`: `hub`, `concept`, `solution`, `decision`, `investigation`, `pitfall`, `reference`, `documentation`.
+- `status`: `unreviewed`, `recommended`, `required`, `discouraged`, `avoid`, `superseded`.
+- `confidence`: `verified`, `inferred`, `speculative`, `not-applicable` (e.g. hubs).
+- Dates are ISO 8601 dates; preserve `created`, update `updated` on substantive changes.
+- `tags`: lowercase kebab-case without `#`; `aliases`: genuine alternative names; `projects`: quoted wiki links to existing project hubs.
+- Reuse existing tags and aliases where applicable. Do not invent properties or enum values. Use actual dates and confidence supported by evidence.
+
+## What Belongs in the Wiki
+
+| DO retain | DON'T retain |
+|---|---|
+| Findings from source digging, debugging and experiments | Information readily available in official documentation |
+| Knowledge synthesized from multiple or obscure sources | Generic tutorials, API references and copied documentation |
+| Undocumented behavior, limitations and edge cases | Routine changes and straightforward fixes |
+| Difficult solutions, failed approaches and why they failed | Task logs, progress reports and conversation summaries |
+| Non-obvious project constraints, decisions and rationale | Duplicates of existing project documentation |
+| Workarounds, hacks, consequences and technical debt | Raw research, unsupported speculation and filler |
+
+Preserve meaningful details: causes, reasoning, alternatives, measurements, applicable versions, verification and source links. Distinguish observations from assumptions. Documenting a workaround does not authorize using it.
+
+## Project Documentation
+
+- Document substantial personal projects under `Wiki/Projects/<Project>/` as user-facing products, even for personal use. Use `type: documentation`, topic-based pages and project hubs. This is an exception to the retention criteria.
+- Cover purpose, setup, usage, configuration, features, limitations and custom API entry points, patterns and non-obvious contracts. Provide small working examples so agents can consume projects without reverse-engineering source.
+- No duplicated documentation, generated API docs, exhaustive member listings, source dumps, internals, development history or unimplemented features. Verify against implementation and update when public behavior changes.
+- Small stand-alone libraries are exempt from Wiki documentation; retain qualifying technical findings and keep usage documentation in the repository.
+
+## Style and Links
+
+- Write concise, natural notebook prose without losing technical detail. Use meaningful headings, short paragraphs, lists, tables and code as appropriate; no rigid report template, generic introductions/conclusions, redundant summaries, excessive bold/italic or AI filler.
+- Embed `[[Wiki Links]]` naturally where they provide context. Use aliases for readability and path-qualified links for ambiguity. Link existing explanations instead of duplicating them.
+- Hubs introduce their subject and organize contextual links. Every note must be reachable from the root; preserve incoming/outgoing links when restructuring. No `See Also` / `Related Pages` dumps, forced relationships, redundant reciprocal links, dangling links or link quotas.
+
+## Governance and Workflow
+
+New notes default to `unreviewed` (evaluate before adopting). All other statuses are user-controlled:
+
+| Status | Meaning |
+|---|---|
+| `recommended` | Prefer the approach |
+| `required` | Follow within its scope |
+| `discouraged` | Prefer alternatives |
+| `avoid` | Do not use the approach |
+| `superseded` | Consult the linked replacement |
+
+- Preserve user annotations and statuses. Report conflicting directives; never silently bypass them.
+- Before investigating, consult relevant hubs, notes and backlinks; use targeted searches, never read the whole Wiki indiscriminately.
+- Before finishing non-trivial work, retain qualifying findings. Search for overlaps, refine existing notes, preserve useful history/rejected approaches/rationale and link replacements in context. Update hubs, verify metadata and links, and report created/updated notes.
