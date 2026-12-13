@@ -87,21 +87,23 @@ Container engine configuration.
 - `storage.conf`: overlay storage driver
 - `containers.conf`: volume path set to `/mnt/docker/volumes`
 
-### server
+### services-chisa / services-denia
 
-Self-hosted service definitions and systemd management.
+Self-hosted services and their systemd management, one package per device: `services-chisa` for the desktop, `services-denia` for the laptop. Stow only the package of the current device.
 
-- **forgejo/**: Podman Compose stack for Forgejo 14 (port 3000 HTTP, port 3001 SSH, named volume for data, external `proxy_network` access for reverse-proxy routing)
-- **docker-compose@.service**: Systemd template unit that runs `docker-compose up -d` per service from `~/.config/services/<name>/`, loads secrets from `~/.local/share/secrets/<name>.env`
+Shared by both:
 
-### services-denia
+- **docker-compose@.service**: Systemd template unit that runs `/usr/bin/docker-compose up -d` per service from `~/.config/services/<name>/`, loads secrets from `~/.local/share/secrets/<name>.env`
+- **podman.service.d/no-idle-exit.conf**: Keeps the Podman API running so `docker-compose down` does not deadlock when a compose unit stops
 
-Service configuration of the laptop (`denia`); stow instead of `server` on that device.
+`services-chisa`:
+
+- **forgejo/**: Forgejo 16 with a Forgejo Actions runner 13 (ports 3000 HTTP, 3001 SSH, runner 4001; external `proxy_network` for reverse-proxy routing)
+
+`services-denia`:
 
 - **forgejo/**: Forgejo 16 serving `git.shiron.pink` (ports 5000 HTTP, 5001 SSH, no runner)
 - **nginx-proxy-manager/**: Reverse proxy on ports 80/443 (admin UI on `127.0.0.1:81`); requires `net.ipv4.ip_unprivileged_port_start = 80`
-- **docker-compose@.service**: Compose template unit using `/usr/bin/docker-compose`
-- **podman.service.d/no-idle-exit.conf**: Keeps the Podman API running so `docker-compose down` does not deadlock when a compose unit stops
 
 ### easy-effects
 
@@ -155,7 +157,7 @@ CLI coding agent configuration.
 ├── kde/              # Plasma desktop, KWin, color scheme
 ├── opencode/         # CLI coding agent config, commands, theme
 ├── podman/           # Container engine config
-├── server/           # Service compose files and systemd units
+├── services-chisa/   # Desktop service compose files and systemd units
 ├── services-denia/   # Laptop service compose files and systemd units
 ├── starship/         # Shell prompt
 ├── sunshine/         # Sunshine virtual-display and recovery configuration
@@ -172,10 +174,9 @@ Clone and symlink configurations with Stow:
 ```bash
 git clone <repo-url> ~/.dotfiles
 cd ~/.dotfiles
-stow alacritty bin ghostty easy-effects fastfetch fish kde opencode podman server starship sunshine
+stow alacritty bin ghostty easy-effects fastfetch fish kde opencode podman starship sunshine
+stow services-chisa   # desktop; use services-denia on the laptop
 ```
-
-On the laptop, stow `services-denia` instead of `server`.
 
 Install all tracked packages:
 

@@ -11,9 +11,8 @@ WorkingDirectory=%h/.config/services/%i
 
 Environment=DOCKER_HOST=unix://%t/podman/podman.sock
 
-ExecStart=%h/.docker/cli-plugins/docker-compose up -d --remove-orphans
-ExecStop=%h/.docker/cli-plugins/docker-compose down
+ExecStart=/usr/bin/docker-compose up -d --remove-orphans
+ExecStop=/usr/bin/docker-compose down
 
 [Install]
 WantedBy=default.target
-
