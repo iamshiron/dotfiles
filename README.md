@@ -69,6 +69,7 @@ KDE Plasma desktop configuration.
 - **kwinrc**: Single virtual desktop, tiling layout with 25/50/25 horizontal split (4px padding), window buttons: left (minimize, fullscreen, shade), right (help, keep above, keep below, maximize, close)
 - **plasma-org.kde.plasma.desktop-appletsrc**: Bottom panel with Kickoff launcher, pager, icon tasks, system tray (KDE Connect, vault, keyboard, screen, camera, notifications, clipboard, network, keyboard layout, device notifier, weather, printing, volume, brightness, battery, Bluetooth, media controller, clock), color picker, digital clock (24h, ISO date, week numbers), show-desktop button. Wallpaper Engine plugin on both monitors
 - **plasma-localerc**: `en_US.UTF-8` with `de_DE` measurement and paper formats
+- **drkonqi-sentry-postman.path.d/**: Breaks DrKonqi's user shutdown ordering cycle, which otherwise drops stop jobs of user services
 
 ### sunshine
 
@@ -92,6 +93,15 @@ Self-hosted service definitions and systemd management.
 
 - **forgejo/**: Podman Compose stack for Forgejo 14 (port 3000 HTTP, port 3001 SSH, named volume for data, external `proxy_network` access for reverse-proxy routing)
 - **docker-compose@.service**: Systemd template unit that runs `docker-compose up -d` per service from `~/.config/services/<name>/`, loads secrets from `~/.local/share/secrets/<name>.env`
+
+### services-denia
+
+Service configuration of the laptop (`denia`); stow instead of `server` on that device.
+
+- **forgejo/**: Forgejo 16 serving `git.shiron.pink` (ports 5000 HTTP, 5001 SSH, no runner)
+- **nginx-proxy-manager/**: Reverse proxy on ports 80/443 (admin UI on `127.0.0.1:81`); requires `net.ipv4.ip_unprivileged_port_start = 80`
+- **docker-compose@.service**: Compose template unit using `/usr/bin/docker-compose`
+- **podman.service.d/no-idle-exit.conf**: Keeps the Podman API running so `docker-compose down` does not deadlock when a compose unit stops
 
 ### easy-effects
 
@@ -146,6 +156,7 @@ CLI coding agent configuration.
 ├── opencode/         # CLI coding agent config, commands, theme
 ├── podman/           # Container engine config
 ├── server/           # Service compose files and systemd units
+├── services-denia/   # Laptop service compose files and systemd units
 ├── starship/         # Shell prompt
 ├── sunshine/         # Sunshine virtual-display and recovery configuration
 ├── pkglist-repo.txt  # Official Arch packages
@@ -163,6 +174,8 @@ git clone <repo-url> ~/.dotfiles
 cd ~/.dotfiles
 stow alacritty bin ghostty easy-effects fastfetch fish kde opencode podman server starship sunshine
 ```
+
+On the laptop, stow `services-denia` instead of `server`.
 
 Install all tracked packages:
 

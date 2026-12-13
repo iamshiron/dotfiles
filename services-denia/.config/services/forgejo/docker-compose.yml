@@ -1,0 +1,32 @@
+name: forgejo
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:16
+    container_name: forgejo
+    environment:
+      - USER_UID=1000
+      - USER_GID=1000
+      - FORGEJO__migrations__ALLOWED_DOMAINS=git.shiron.pink,github.com,*.github.com
+    restart: always
+    networks:
+      - forgejo
+      - proxy_network
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - forgejo_data:/data
+    ports:
+      - "5000:3000"
+      - "5001:22"
+    extra_hosts:
+      - "git.shiron.pink:192.168.1.19"
+
+networks:
+  forgejo:
+    external: false
+
+  proxy_network:
+    external: true
+
+volumes:
+  forgejo_data:
